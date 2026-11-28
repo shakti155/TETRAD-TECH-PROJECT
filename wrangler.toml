@@ -1,0 +1,17 @@
+name = "tetrad-tech-project"
+main = "worker.js"
+compatibility_date = "2026-11-28"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "."
+binding = "ASSETS"
+not_found_handling = "404-page"
+
+[vars]
+NODE_ENV = "production"
+AUTO_REPLY_ENABLED = "false"
+
+# Secrets (set via Cloudflare Dashboard → Settings → Variables and Secrets):
+# FLASH2SMS_API_KEY
+# OMNIDIMENSION_API_KEY
