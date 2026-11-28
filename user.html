@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>My Safety — TNSDMA Citizen</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="icon" href="tn-logo.webp" />
+</head>
+<body class="bg-slate-100">
+<header class="text-white px-4 py-3 flex items-center gap-3" style="background:#0B2C5C">
+  <img src="tn-logo.webp" onerror="this.style.display='none'" class="w-10 h-10 bg-white rounded-full object-contain p-0.5" />
+  <div><div class="font-bold" id="uHello">My Safety Dashboard</div><div class="text-[11px] opacity-70">TNSDMA Citizen • <span id="trackState">locating…</span></div></div>
+  <button onclick="logout()" class="ml-auto text-xs bg-white/15 border border-white/20 px-3 py-1.5 rounded-lg">Logout</button>
+</header>
+<nav class="bg-white shadow flex text-sm font-bold sticky top-0 z-10">
+  <button data-t="home" class="utab flex-1 py-3 border-b-2 border-blue-700" onclick="utab('home')">🏠 Home</button>
+  <button data-t="map" class="utab flex-1 py-3 border-b-2 border-transparent" onclick="utab('map')">🗺️ TN Map</button>
+  <button data-t="alerts" class="utab flex-1 py-3 border-b-2 border-transparent" onclick="utab('alerts')">🔔 Alerts</button>
+  <button data-t="account" class="utab flex-1 py-3 border-b-2 border-transparent" onclick="utab('account')">👤 Account</button>
+</nav>
+<main class="p-4 max-w-3xl mx-auto">
+<!-- HOME -->
+<section id="u-home">
+  <div class="bg-white rounded-2xl shadow p-5 mb-4 border-l-8 border-green-500">
+    <div class="text-xs font-bold tracking-widest text-slate-500">CURRENT RISK LEVEL — NORTHEAST INDIA</div>
+    <div class="text-3xl font-black text-green-600" id="riskWord">LOW RISK</div>
+    <div class="text-sm text-slate-600" id="riskSub">All sensors normal. Brahmaputra stable.</div>
+    <div class="flex items-center gap-3 mt-2 text-xs text-slate-500"><span>AI Confidence <b id="aiConf">92%</b></span><span>•</span><span>Next update in <b id="updIn">2s</b></span><span id="liveDot" class="ml-auto text-emerald-600 font-bold">● LIVE</span></div>
+  </div>
+  <div class="grid grid-cols-2 gap-3">
+    <div class="bg-white rounded-2xl shadow p-4"><div class="text-2xl">🌊</div><div class="text-xs font-bold text-slate-500">Brahmaputra Water Level</div><div class="text-2xl font-black"><span id="sWater">84.2</span> m</div><div class="text-[11px] text-slate-500">Danger: 87m • Trend <span id="sWaterT">↘ Stable</span></div></div>
+    <div class="bg-white rounded-2xl shadow p-4"><div class="text-2xl">🌧️</div><div class="text-xs font-bold text-slate-500">Rainfall (24h) — Guwahati</div><div class="text-2xl font-black"><span id="sRain">14.3</span> mm</div><div class="text-[11px] text-slate-500">Heavy rain &gt;50mm • Normal</div></div>
+    <div class="bg-white rounded-2xl shadow p-4"><div class="text-2xl">🏔️</div><div class="text-xs font-bold text-slate-500">Landslide Displacement</div><div class="text-2xl font-black"><span id="sLand">0.8</span> mm</div><div class="text-[11px] text-slate-500">Threshold: 5mm • Hill slopes stable</div></div>
+    <div class="bg-white rounded-2xl shadow p-4"><div class="text-2xl">〰️</div><div class="text-xs font-bold text-slate-500">Seismic Activity (Zone V)</div><div class="text-2xl font-black"><span id="sSeis">0.3</span> M</div><div class="text-[11px] text-slate-500">Micro-tremors • Normal</div></div>
+  </div>
+  <button onclick="sos()" class="w-full mt-4 bg-red-600 text-white font-black py-4 rounded-2xl text-lg shadow">🆘 SOS — Send my live location to SEOC</button>
+  <div id="sosMsg" class="text-xs text-center mt-1 text-slate-500"></div>
+</main>
+<!-- MAP -->
+<section id="u-map" class="hidden">
+  <div class="bg-white rounded-2xl shadow p-2"><div id="umap" class="h-[480px] rounded-xl"></div></div>
+  <div class="text-xs text-slate-500 mt-2">Blue dot = you (live). Red pins = relief camps & SEOC. Camps: Chennai Royapuram, Cuddalore Port, Nagapattinam Harbour.</div>
+</section>
+<!-- ALERTS -->
+<section id="u-alerts" class="hidden">
+  <div class="bg-white rounded-2xl shadow p-4">
+    <h3 class="font-bold mb-2">🔔 Alerts for you</h3><div id="alertList" class="space-y-2 text-sm">
+      <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl"><b>Flood watch — low risk.</b> Sensors normal. Keep this app open for live tracking.</div>
+      <div class="p-3 bg-slate-50 border rounded-xl"><b>Helplines:</b> State 1070 • National 112 • Medical 108</div>
+    </div>
+  </div>
+</section>
+<!-- ACCOUNT -->
+<section id="u-account" class="hidden">
+  <div class="bg-white rounded-2xl shadow p-5">
+    <h3 class="font-bold mb-3">👤 My Account</h3>
+    <div id="accBox" class="text-sm space-y-1.5"></div>
+    <div class="mt-3 text-xs bg-slate-50 border rounded-xl p-3">
+    <div>📍 Live location sharing: <b id="shareState">OFF</b></div>
+    <button id="shareBtn" type="button" onclick="toggleLocationSharing()" class="mt-2 w-full bg-blue-700 text-white font-bold py-2 rounded-lg">Start location sharing</button>
+  </div>
+  </div>
+</section>
+</main>
+<script>
+const TOKEN = localStorage.getItem('tn_token');
+if (!TOKEN || localStorage.getItem('tn_role') !== 'user') location.href = 'login.html';
+function utab(t){['home','map','alerts','account'].forEach(x=>document.getElementById('u-'+x).classList.toggle('hidden',x!==t));
+document.querySelectorAll('.utab').forEach(b=>{b.classList.toggle('border-blue-700',b.dataset.t===t);b.classList.toggle('border-transparent',b.dataset.t!==t);});
+if(t==='map')setTimeout(initMap,100);}
+function logout(){localStorage.clear();location.href='login.html';}
+async function me(){const r=await fetch('/api/me',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN})});const j=await r.json();
+if(!j.ok){logout();return;}document.getElementById('uHello').textContent='Vanakkam, '+j.user.name;
+document.getElementById('accBox').innerHTML=`<div><b>Name:</b> ${j.user.name}</div><div><b>Mobile:</b> ${j.user.phone}</div><div><b>Mail:</b> ${j.user.email}</div><div><b>Since:</b> ${new Date(j.user.created).toLocaleString()}</div><div><b>Last location:</b> ${j.user.lat??'—'}, ${j.user.lng??'—'}</div>`;
+sharingEnabled=j.user.locationSharing===true;
+updateShareControls(sharingEnabled);
+if(sharingEnabled)startLocationUpdates();}
+let locationWatch=null;
+let locationInterval=null;
+let sharingEnabled=false;
+
+async function setSharing(enabled) {
+  const r=await fetch('/api/location-sharing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,enabled})});
+  const j=await r.json();
+  if(!j.ok){alert(j.error||'Could not update location sharing');return false;}
+  return j.enabled===true;
+}
+
+function pushLocation(p) {
+  return fetch('/api/location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)})});
+}
+
+function startLocationUpdates() {
+  if(!navigator.geolocation){document.getElementById('trackState').textContent='location unavailable';return;}
+  const success=(p)=>{document.getElementById('trackState').textContent=`live ${p.coords.latitude.toFixed(4)}, ${p.coords.longitude.toFixed(4)}`;pushLocation(p);plotMe(p.coords.latitude,p.coords.longitude);};
+  const failure=()=>{document.getElementById('trackState').textContent='location permission needed';};
+  locationWatch=navigator.geolocation.watchPosition(success,failure,{enableHighAccuracy:true});
+  locationInterval=setInterval(()=>navigator.geolocation.getCurrentPosition(success,failure,{enableHighAccuracy:true}),15000);
+}
+
+function stopLocationUpdates() {
+  if(locationWatch!==null)navigator.geolocation.clearWatch(locationWatch);
+  if(locationInterval!==null)clearInterval(locationInterval);
+  locationWatch=null;locationInterval=null;
+  document.getElementById('trackState').textContent='location off';
+}
+
+async function toggleLocationSharing() {
+  if(sharingEnabled){
+    sharingEnabled=await setSharing(false);
+    if(!sharingEnabled){stopLocationUpdates();updateShareControls(false);}
+  }else{
+    sharingEnabled=await setSharing(true);
+    if(sharingEnabled){updateShareControls(true);startLocationUpdates();}
+  }
+}
+
+function updateShareControls(enabled) {
+  document.getElementById('shareState').textContent=enabled?'ON — sharing live':'OFF';
+  const btn=document.getElementById('shareBtn');
+  btn.textContent=enabled?'Stop location sharing':'Start location sharing';
+  btn.className=enabled?'mt-2 w-full bg-slate-700 text-white font-bold py-2 rounded-lg':'mt-2 w-full bg-blue-700 text-white font-bold py-2 rounded-lg';
+}
+// sensor sim (2s refresh)
+let cd = 2;
+setInterval(()=>{cd--;if(cd<=0){cd=2;
+  const w=84+Math.random()*0.6,r=12+Math.random()*5,l=0.5+Math.random()*0.7,s=0.2+Math.random()*0.3;
+  document.getElementById('sWater').textContent=w.toFixed(1);document.getElementById('sRain').textContent=r.toFixed(1);
+  document.getElementById('sLand').textContent=l.toFixed(1);document.getElementById('sSeis').textContent=s.toFixed(1);
+  document.getElementById('aiConf').textContent=(90+Math.random()*8).toFixed(0)+'%';}
+  document.getElementById('updIn').textContent=cd+'s';},1000);
+function sos(){if(!sharingEnabled){document.getElementById('sosMsg').textContent='❌ Start location sharing first.';return;}navigator.geolocation.getCurrentPosition(async(p)=>{await fetch('/api/location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:TOKEN,lat:p.coords.latitude,lng:p.coords.longitude})});
+document.getElementById('sosMsg').textContent='✅ SOS sent with live location to SEOC at '+new Date().toLocaleTimeString();},()=>{document.getElementById('sosMsg').textContent='❌ Enable location first.';});}
+// user TN map
+let map, meMark;
+const CAMPS=[[13.09,80.27,'Royapuram Relief Camp'],[11.75,79.77,'Cuddalore Port Camp'],[10.77,79.84,'Nagapattinam Harbour Camp'],[13.08,80.27,'SEOC Chennai']];
+function initMap(){if(map){map.invalidateSize();return;}map=L.map('umap').setView([11.5,78.5],7);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OSM'}).addTo(map);
+CAMPS.forEach(c=>L.marker(c.slice(0,2)).bindPopup(c[2]).addTo(map));}
+function plotMe(lat,lng){if(!map)return;if(meMark)meMark.setLatLng([lat,lng]);else meMark=L.circleMarker([lat,lng],{radius:9,color:'#2563EB',fillColor:'#2563EB',fillOpacity:.8}).bindPopup('You (live)').addTo(map);}
+me();
+</script>
+</body>
+</html>

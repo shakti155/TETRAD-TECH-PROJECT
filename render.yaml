@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: tnsdma-command-centre
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: AUTO_REPLY_ENABLED
+        value: "false"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: FLASH2SMS_API_KEY
+        sync: false
+      - key: OMNIDIMENSION_API_KEY
+        sync: false

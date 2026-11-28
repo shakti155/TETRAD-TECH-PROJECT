@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TNSDMA Citizen Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="icon" href="tn-logo.webp" />
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+<main class="w-full max-w-sm bg-white rounded-lg shadow p-5">
+  <h1 class="text-xl font-bold text-[#0B2C5C] mb-1">TNSDMA Citizen Portal</h1>
+  <p class="text-sm text-slate-500 mb-4">Sign in or create an account.</p>
+  <div class="grid grid-cols-2 gap-2 mb-4">
+    <button id="loginTab" onclick="showMode('login')" class="border rounded py-2 text-sm font-bold bg-slate-800 text-white">Login</button>
+    <button id="signupTab" onclick="showMode('signup')" class="border rounded py-2 text-sm font-bold">Sign up</button>
+  </div>
+  <form id="authForm" onsubmit="submitAuth(event)" class="space-y-3">
+    <input id="name" placeholder="Full name" class="signupField hidden w-full border rounded px-3 py-2" />
+    <input id="phone" placeholder="Mobile number" class="signupField hidden w-full border rounded px-3 py-2" />
+    <input id="email" type="email" required placeholder="Email" class="w-full border rounded px-3 py-2" />
+    <input id="password" type="password" required minlength="6" placeholder="Password" class="w-full border rounded px-3 py-2" />
+    <button id="submitBtn" class="w-full bg-[#0B2C5C] text-white font-bold py-2 rounded">Login</button>
+  </form>
+  <div id="authMsg" class="text-sm mt-3"></div>
+</main>
+<script>
+let mode='login';
+function showMode(next){
+  mode=next;
+  document.querySelectorAll('.signupField').forEach(el=>el.classList.toggle('hidden',mode==='login'));
+  document.getElementById('loginTab').className=mode==='login'?'border rounded py-2 text-sm font-bold bg-slate-800 text-white':'border rounded py-2 text-sm font-bold';
+  document.getElementById('signupTab').className=mode==='signup'?'border rounded py-2 text-sm font-bold bg-slate-800 text-white':'border rounded py-2 text-sm font-bold';
+  document.getElementById('submitBtn').textContent=mode==='login'?'Login':'Create account';
+}
+async function submitAuth(event){
+  event.preventDefault();
+  const payload={email:email.value,password:password.value};
+  if(mode==='signup'){payload.name=name.value;payload.phone=phone.value;}
+  const r=await fetch(mode==='login'?'/api/login':'/api/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const j=await r.json();
+  if(!j.ok){document.getElementById('authMsg').textContent=j.error||'Authentication failed';return;}
+  localStorage.setItem('tn_token',j.token);localStorage.setItem('tn_role',j.role);
+  location.href=j.role==='admin'?'/index.html':'/user.html';
+}
+</script>
+</body>
+</html>
