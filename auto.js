@@ -7,7 +7,11 @@ const path = require("path");
 const fs = require("fs");
 const crypto = require("crypto");
 
-const CHROME = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const CHROME = process.env.CHROME_PATH || (process.platform === "win32"
+  ? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  : "/usr/bin/google-chrome");
+// On a Linux cloud machine Chrome needs --no-sandbox; run under xvfb (see start_cloud.sh).
+const CHROME_ARGS = ["--disable-blink-features=AutomationControlled"].concat(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []);
 let waCtx = null, gmCtx = null;
 let replyTimer = null;
 let replyBusy = false;
@@ -17,7 +21,7 @@ const REPLY_STATE_FILE = path.join(__dirname, "auto-reply-state.json");
 async function waContext() {
   if (waCtx) return waCtx;
   waCtx = await chromium.launchPersistentContext(path.join(__dirname, "wa-profile"), {
-    executablePath: CHROME, headless: false, args: ["--disable-blink-features=AutomationControlled"]
+    executablePath: CHROME, headless: false, args: CHROME_ARGS
   });
   return waCtx;
 }
@@ -62,7 +66,7 @@ module.exports = { waStatus, waSend, gmailStatus, gmailSend, startAutoReply, aut
 async function gmailContext() {
   if (gmCtx) return gmCtx;
   gmCtx = await chromium.launchPersistentContext(path.join(__dirname, "gm-profile"), {
-    executablePath: CHROME, headless: false, args: ["--disable-blink-features=AutomationControlled"]
+    executablePath: CHROME, headless: false, args: CHROME_ARGS
   });
   return gmCtx;
 }
